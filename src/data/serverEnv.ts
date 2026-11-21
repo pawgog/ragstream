@@ -7,6 +7,8 @@ export const serverEnv = createEnv({
     CRON_SECRET: z.string().min(32),
     GITHUB_CLIENT_ID: z.string(),
     GITHUB_CLIENT_SECRET: z.string(),
+    LOCAL_EMBEDDING_BASE_URL: z.url(),
+    EMBEDDING_PROVIDER: z.enum(["qwen", "openai"]),
   },
   experimental__runtimeEnv: process.env,
   emptyStringAsUndefined: true,
