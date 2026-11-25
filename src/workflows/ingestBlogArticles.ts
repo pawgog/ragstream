@@ -1,12 +1,15 @@
 import Parser from "rss-parser"
 import * as cheerio from "cheerio"
-import { FatalError } from "workflow"
 import z from "zod"
+import { FatalError } from "workflow"
 
 import { db } from "@/db/db"
 import { content } from "@/db/schemas/content"
+import { chunks } from "@/db/schemas/chunks"
 import { batchExec } from "./utils/batchExec"
 
+import { chunkArticles } from "@/lib/chunking/chunkArticles"
+import { embedChunks } from "@/lib/embedding/embed-chunks"
 
 const RSS_URL = "https://blog.webdevsimplified.com/rss.xml"
 
@@ -67,6 +70,9 @@ async function ingestArticleStep(feedItem: Parser.Item) {
     throw new FatalError(`Failed to load HTML ${item.link}`)
   }
 
+  const chunkTexts = chunkArticles(mainHtml)
+  const embeddings = await embedChunks(chunkTexts)
+
   const [contentRow] = await db
     .insert(content)
     .values({
@@ -87,4 +93,14 @@ async function ingestArticleStep(feedItem: Parser.Item) {
     )
   }
 
+  if (chunkTexts.length > 0) {
+    await db.insert(chunks).values(
+      chunkTexts.map((chunkText, i) => ({
+        contentId: contentRow.id,
+        startPosition: null,
+        embedding: embeddings[i],
+        text: chunkText,
+      })),
+    )
+  }
 }
