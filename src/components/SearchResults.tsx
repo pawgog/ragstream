@@ -18,6 +18,7 @@ export default function SearchResults({ results }: { results: Result }) {
       {results.map((result) => (
         <a
           key={result.id}
+          href={getUrlAtChunkLocation(result)}
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-start gap-4 rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
@@ -55,4 +56,22 @@ export default function SearchResults({ results }: { results: Result }) {
       ))}
     </div>
   );
+}
+
+function getUrlAtChunkLocation(result: Result[number]) {
+  const type = result.type;
+
+  switch (type) {
+    case "article":
+      const splitText = result.rawText.split("\n");
+      if (splitText.length === 1) {
+        return `${result.url}#:~:text=${encodeURIComponent(splitText[0])}`;
+      } else {
+        return `${result.url}#:~:text=${encodeURIComponent(splitText[0])},${encodeURIComponent(splitText.at(-1) ?? "")}`;
+      }
+    case "video":
+      return `${result.url}&t=${Math.floor((result.startPosition ?? 0) / 1000)}`;
+    default:
+      throw new Error(`Unsupported type ${type satisfies never}`);
+  }
 }
